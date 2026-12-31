@@ -55,6 +55,9 @@
         GOEOF
         go build -o hello main.go
         ./hello
+      args:
+        # /bin/sh (dash) on ubuntu2404 rejects "set -o pipefail"
+        executable: /bin/bash
       changed_when: false
       register: gold_run
 
