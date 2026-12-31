@@ -12,3 +12,9 @@ def test_hosts_file(host):
     assert f.exists
     assert f.user == 'root'
     assert f.group == 'root'
+
+
+def test_gimme_binary(host):
+    gimme = host.run('/bin/gimme --version')
+    assert gimme.rc == 0
+    assert gimme.stdout.strip().startswith('v')

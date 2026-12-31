@@ -1,9 +1,22 @@
 ---
-  - name: Gimme | Install gimme
-    get_url:
-      url: https://raw.githubusercontent.com/travis-ci/gimme/master/gimme
-      dest: "{{ gimme_path }}/gimme"
-      mode: "u=rwx,g=rx,o=rx"
-    become: yes
-    tags:
-      - gimme
+# gimme is a shell script that downloads Go toolchains itself at runtime, so
+# it needs a downloader (curl/wget/fetch) on the target. Ensure curl is
+# present on apt/dnf hosts; Alpine's busybox already ships `wget`, which
+# gimme's `_do_curl` falls back to, so it is skipped there.
+- name: Gimme | Ensure a downloader (curl) is present
+  ansible.builtin.package:
+    name: curl
+    state: present
+  become: true
+  when: ansible_os_family != 'Alpine'
+  tags:
+    - gimme
+
+- name: Gimme | Install gimme
+  ansible.builtin.get_url:
+    url: https://raw.githubusercontent.com/travis-ci/gimme/master/gimme
+    dest: "{{ gimme_path }}/gimme"
+    mode: "0755"
+  become: true
+  tags:
+    - gimme
