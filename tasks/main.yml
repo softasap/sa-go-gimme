@@ -1,4 +1,5 @@
 ---
 # tasks file for sa-go-gimme
 
-  - include_tasks: tasks_gimme.yml
+- name: Gimme | Include gimme install tasks
+  ansible.builtin.include_tasks: "tasks_gimme.yml"

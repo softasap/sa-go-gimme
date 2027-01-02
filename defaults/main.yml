@@ -1,4 +1,9 @@
 ---
 # defaults file for sa-go-gimme
 
+# Destination directory for the gimme script. gimme is a Go version manager
+# (a single shell script) — installing it only places the script; run
+# `gimme <version>` (or `eval "$(gimme stable)"`) to install a Go toolchain.
+# gimme resolves `stable` dynamically from go.dev, so no Go version is pinned
+# by this role.
 gimme_path: /bin

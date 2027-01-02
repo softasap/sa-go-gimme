@@ -1,0 +1,69 @@
+---
+# Verify sa-go-gimme (docker): same shape as the default scenario — script
+# presence and the GOLD round-trip (gimme fetches a pinned Go toolchain,
+# compiles and runs a hello-world). No systemd-dependent assertions.
+- name: Verify gimme (Go version manager) installation
+  hosts: all
+  gather_facts: true
+  become: true
+  vars:
+    # verify is a separate play — role defaults are NOT loaded here.
+    go_gold_version: "1.27.5"
+    gimme_bin: "{{ gimme_path | default('/bin') }}/gimme"
+  tasks:
+    - name: Verify | Display role under test
+      ansible.builtin.debug:
+        var: role_under_test
+
+    - name: Verify | gimme script is present and executable
+      ansible.builtin.stat:
+        path: "{{ gimme_bin }}"
+      register: gimme_stat
+
+    - name: Verify | Assert gimme script installed
+      ansible.builtin.assert:
+        that:
+          - gimme_stat.stat.exists
+          - gimme_stat.stat.executable
+        fail_msg: "gimme is not installed at {{ gimme_bin }}"
+        success_msg: "gimme is installed at {{ gimme_bin }}"
+
+    - name: Verify | gimme --version runs
+      ansible.builtin.command: "{{ gimme_bin }} --version"
+      changed_when: false
+      register: gimme_version
+
+    - name: Verify | Report gimme version
+      ansible.builtin.debug:
+        msg: "gimme {{ gimme_version.stdout | trim }}"
+
+    # GOLD: gimme must actually fetch a current Go toolchain and execute it.
+    - name: Verify | GOLD install Go via gimme and run hello-world
+      ansible.builtin.shell: |
+        set -euo pipefail
+        export GIMME_VERSION_PREFIX=/tmp/gimme-versions
+        export GIMME_ENV_PREFIX=/tmp/gimme-envs
+        mkdir -p "$GIMME_VERSION_PREFIX" "$GIMME_ENV_PREFIX"
+        eval "$({{ gimme_bin }} {{ go_gold_version }})"
+        go version
+        dir="$(mktemp -d)"
+        cd "$dir"
+        cat > main.go <<'GOEOF'
+        package main
+        import "fmt"
+        func main() { fmt.Println("hello-from-gimme-go") }
+        GOEOF
+        go build -o hello main.go
+        ./hello
+      args:
+        # /bin/sh (dash) on ubuntu2404 rejects "set -o pipefail"
+        executable: /bin/bash
+      changed_when: false
+      register: gold_run
+
+    - name: Verify | Assert hello-world output proves end-to-end execution
+      ansible.builtin.assert:
+        that:
+          - "'hello-from-gimme-go' in gold_run.stdout"
+        fail_msg: "go build/run round-trip failed: {{ gold_run.stdout }} {{ gold_run.stderr }}"
+        success_msg: "gimme fetched go{{ go_gold_version }}, compiled and ran hello-world"

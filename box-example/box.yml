@@ -1,18 +1,31 @@
 ---
-- hosts: www
+- name: Provision gimme (Go version manager) on a standalone box
+  hosts: www
+  gather_facts: false
 
   vars:
-    - root_dir: ..
-
+    - root_dir: "{{ playbook_dir }}"
+    - shared_dir: "{{ playbook_dir }}/../shared"
 
   pre_tasks:
     - debug: msg="Pre tasks section"
 
-  roles:
-     - {
-         role: "sa-go-gimme"
-       }
+    - name: ANSIBLE PYTHON | install python fallback if needed
+      ansible.builtin.raw: test -e /usr/bin/python3 || (apt -qqy update && apt install -qy python3-minimal)
+      become: true
 
+    - name: UNPRIVILEGED USERS | Get acl dependency (ansible unprivileged user operations magic)
+      ansible.builtin.apt:
+        pkg: acl
+      become: true
+
+    - name: gather facts
+      ansible.builtin.setup:
+
+  roles:
+    - {
+        role: "sa-go-gimme"
+      }
 
   tasks:
     - debug: msg="Tasks section"

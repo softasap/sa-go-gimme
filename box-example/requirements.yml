@@ -1,0 +1,5 @@
+---
+roles:
+  - name: softasap.sa-go-gimme
+    src: https://github.com/softasap/sa-go-gimme.git
+    version: master
